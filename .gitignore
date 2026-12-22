@@ -1,0 +1,66 @@
+/HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+# Local environment and Spring Boot overrides
+.env
+.env.*
+!.env.example
+!.env.sample
+application-local.properties
+application-local.yml
+application-local.yaml
+/.claude/settings.local.json
+
+# Private keys and keystores
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Java runtime diagnostics and logs
+*.class
+*.log
+*.log.*
+logs/
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# Editor and operating system files
+out/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
