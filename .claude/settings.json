@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Read(/permission-lab/**)",
+      "Bash(touch permission-lab/allowed.txt)"
+    ],
+    "ask": [
+      "Edit(/permission-lab/review.txt)"
+    ],
+    "deny": [
+      "Read(/permission-lab/private.txt)",
+      "Edit(/permission-lab/locked.txt)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-policy.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-policy.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
