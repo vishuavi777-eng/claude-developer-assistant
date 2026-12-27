@@ -1,5 +1,6 @@
 package com.vishwambhar.claude.controller;
 
+import com.vishwambhar.claude.security.AiGuardrails;
 import com.vishwambhar.claude.service.KnowledgeService;
 import com.vishwambhar.claude.service.KnowledgeService.KnowledgeResponse;
 import com.vishwambhar.claude.service.RunbookRetriever;
@@ -34,7 +35,10 @@ public class KnowledgeController {
             );
         }
 
-        return request.prompt();
+        return AiGuardrails.requirePrompt(
+                request.prompt(),
+                1000
+        );
     }
 
     public record Request(String prompt) {}

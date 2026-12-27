@@ -12,17 +12,30 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 @Service
 public class TicketService {
 
-    private final AnthropicClient client;
 
     @Value("${anthropic.model}")
     private String model;
 
-    public TicketService(AnthropicClient client) {
+    private static final Logger log =
+            LoggerFactory.getLogger(TicketService.class);
+
+    private final AnthropicClient client;
+
+    private final TicketMetrics metrics;
+
+    public TicketService(
+            AnthropicClient client,
+            TicketMetrics metrics) {
+
         this.client = client;
+        this.metrics = metrics;
     }
 
     private static final String SYSTEM_PROMPT = """
@@ -79,6 +92,11 @@ public class TicketService {
 
 
     public TicketResponse analyzeTicket(String ticket) {
+        return analyzeTicket(ticket, model);
+    }
+
+    public TicketResponse analyzeTicket(
+            String ticket, String model) {
 
         if (ticket == null
                 || ticket.isBlank()
@@ -89,6 +107,29 @@ public class TicketService {
                     "Invalid ticket content"
             );
         }
+
+        long started = System.nanoTime();
+        boolean success = false;
+
+        try {
+            TicketResponse response =
+                    analyzeValidTicket(ticket, model);
+
+            success = true;
+
+            return response;
+
+        } finally {
+            metrics.recordDuration(
+                    model,
+                    success,
+                    System.nanoTime() - started
+            );
+        }
+    }
+
+    private TicketResponse analyzeValidTicket(
+            String ticket, String model) {
 
         StructuredMessageCreateParams<TicketAnalysis> params =
                 MessageCreateParams.builder()
@@ -103,8 +144,49 @@ public class TicketService {
                         .outputConfig(TicketAnalysis.class)
                         .build();
 
-        StructuredMessage<TicketAnalysis> message =
-                client.messages().create(params);
+        String traceId = MDC.get("ticketTraceId");
+
+        long apiStart = System.nanoTime();
+
+        log.info(
+                "traceId={} stage=model.started model={}",
+                traceId, model
+        );
+
+        StructuredMessage<TicketAnalysis> message;
+
+        try {
+
+            message = client.messages().create(params);
+            var usage = message.usage();
+
+            metrics.recordUsage(
+                    model,
+                    usage.inputTokens(),
+                    usage.outputTokens(),
+                    usage.cacheCreationInputTokens().orElse(0L),
+                    usage.cacheReadInputTokens().orElse(0L)
+            );
+
+        } catch (RuntimeException e) {
+
+            log.warn(
+                    "traceId={} stage=model.failed error={} durationMs={}",
+                    traceId,
+                    e.getClass().getSimpleName(),
+                    (System.nanoTime() - apiStart) / 1_000_000
+            );
+
+            throw e;
+        }
+
+        log.info(
+                "traceId={} stage=model.completed inputTokens={} outputTokens={} durationMs={}",
+                traceId,
+                message.usage().inputTokens(),
+                message.usage().outputTokens(),
+                (System.nanoTime() - apiStart) / 1_000_000
+        );
 
         String stopReason = message.stopReason()
                 .map(Object::toString)
@@ -126,6 +208,11 @@ public class TicketService {
                 .text();
 
         validateAnalysis(analysis);
+
+        log.info(
+                "traceId={} stage=output.validated",
+                traceId
+        );
 
         return new TicketResponse(
                 analysis,

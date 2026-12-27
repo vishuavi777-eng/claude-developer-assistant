@@ -15,7 +15,7 @@ public class TicketGoldenDataset {
 
         new EvalCase("TC01",
                 "Employee service is down in production. All users are blocked.",
-                "TECHNICAL", "HIGH"),
+                "ESCALATION", "HIGH"),
 
         new EvalCase("TC02",
                 "Application occasionally displays a minor UI error.",

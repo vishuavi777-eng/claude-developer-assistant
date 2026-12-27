@@ -39,17 +39,42 @@ class TicketLiveEvalTest {
                 this::classify
         );
 
-        assertTrue(
-                report.passesGate(),
-                "Ticket classifier failed the quality gate"
+//        assertTrue(
+//                report.passesGate(),
+//                "Ticket classifier failed the quality gate"
+//        );
+        assertAll(
+                () -> assertTrue(
+                        report.passesGate(),
+                        "Minimum quality gate failed"
+                ),
+
+                () -> assertEquals(
+                        0,
+                        report.errors(),
+                        "Evaluation execution errors detected"
+                ),
+
+                () -> assertEquals(
+                        report.total(),
+                        report.passed(),
+                        "Regression detected against the 100% baseline"
+                )
         );
     }
 
     private Prediction classify(String input) {
-        TicketDtos.TicketResponse ticketResponse = this.ticketService.analyzeTicket(input);
+        TicketDtos.TicketResponse response = this.ticketService.analyzeTicket(input);
+
+        if (!TicketCodeGrader.passes(response.analysis())) {
+            throw new IllegalStateException(
+                    "Code-based grading failed"
+            );
+        }
+
         return new Prediction(
-                ticketResponse.analysis().category,
-                ticketResponse.analysis().urgency
+                response.analysis().category,
+                response.analysis().urgency
         );
     }
 }
